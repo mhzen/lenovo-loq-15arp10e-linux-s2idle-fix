@@ -1,0 +1,5 @@
+#!/bin/sh
+# Workaround for Lenovo LOQ 15ARP10E ACPI BAT0._BTP / AJTP unsigned underflow bug.
+# Clears the EC hardware battery trip point before suspend and after resume.
+[ -w /sys/class/power_supply/BAT0/alarm ] && echo 0 > /sys/class/power_supply/BAT0/alarm
+exit 0
