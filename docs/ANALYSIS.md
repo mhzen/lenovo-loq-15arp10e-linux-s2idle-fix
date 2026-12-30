@@ -57,7 +57,7 @@ All SCI interrupts come from `gpe03` (`\_SB.PCI0.LPC0.EC0`):
 /sys/firmware/acpi/interrupts/sci:   7721
 ```
 
-With `acpi.ec_no_wakeup=1` masking `IRQ 9`, S0i3 lasts ~2.1–3.5 s before `IRQ 7` (`pinctrl_amd`, `GPIO 0`) wakes it:
+With `acpi.ec_no_wakeup=1` masking `IRQ 9`, S0i3 lasts ~2.1–3.5 s before `IRQ 7` (`pinctrl_amd` / `AMDI0030:00`, `GPIO 0`) wakes it:
 
 ```text
 Timekeeping suspended for 2.148 seconds
@@ -227,7 +227,13 @@ So:
 - `/etc/udev/rules.d/99-lenovo-bat-alarm.rules` handles boot and AC/battery events.
 - `/usr/lib/systemd/system-sleep/lenovo-bat-alarm` clears it before suspend (`pre`) and after resume (`post`).
 
-## 5. Verification
+## 5. What didn't work
+
+- **`acpi.ec_no_wakeup=1` alone**: Stops the `IRQ 9` (`gpe03`) loop, but the EC still wakes the laptop 2–3 s into S0i3 via `IRQ 7` (`AMDI0030:00` `GPIO 0`).
+- **`acpi.ec_no_wakeup=1` + `gpiolib_acpi.ignore_wake=AMDI0030:00@0`**: Keeps the laptop asleep, but breaks power button and lid-open wake because `GPIO 0` in `SSDT23` handles both `PWRB` and `LID0` — leaving it unable to wake from S0i3.
+- **`SSDT3` (`ACPI000E` / `ACDC`) override** (removing `\_GPE._E18` and reverting `_GCP` `0xB7` → `0xA7`, suggested on Lenovo forums for `SUCN18WW`): Loaded cleanly (`caps = 0xA7`) but did not stop the `_Q58` storm or `s2idle` loop. Also risky if applied naively because all 26 Lenovo SSDTs share `LENOVO` / `CB-01` rev 1.
+
+## 6. Verification
 
 | Metric | Before | After (`BAT0/alarm = 0`) |
 |---|---|---|
